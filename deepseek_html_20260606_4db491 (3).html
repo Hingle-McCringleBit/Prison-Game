@@ -1,0 +1,968 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Prison Break Convoy Heist</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#0a0c10;overflow:hidden;font-family:'Courier New',monospace}
+#gc{display:block}
+#ui{position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none}
+#hud{position:absolute;top:10px;left:10px;right:10px;display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap}
+.hp{background:rgba(0,0,0,0.82);border:1px solid rgba(255,180,0,0.45);border-radius:6px;padding:7px 11px;color:#fff;font-size:10px;letter-spacing:.05em;min-width:80px}
+.hl{color:#ffb400;font-size:8px;text-transform:uppercase;letter-spacing:.1em;margin-bottom:2px}
+.hv{font-size:14px;font-weight:bold;color:#fff;white-space:nowrap}
+.bar{width:110px;height:6px;background:#1a1a1a;border-radius:3px;margin-top:3px;overflow:hidden}
+.bf{height:100%;border-radius:3px;transition:width .25s,background .25s}
+#toolbar{position:absolute;top:88px;right:10px;display:flex;flex-direction:column;gap:5px;pointer-events:all}
+.tb{background:rgba(0,0,0,0.82);border:1px solid rgba(255,180,0,0.4);border-radius:5px;color:#fff;padding:6px 9px;font-size:9px;font-family:'Courier New',monospace;cursor:pointer;text-align:center;width:68px;transition:all .15s}
+.tb:hover{border-color:#ffb400;background:rgba(255,180,0,.18)}
+.tc{color:#ffb400;font-size:12px;font-weight:bold;display:block}
+#log{position:absolute;bottom:76px;left:10px;width:210px;display:flex;flex-direction:column-reverse;gap:3px}
+.le{background:rgba(0,0,0,.75);border-left:2px solid #ffb400;padding:3px 7px;font-size:9px;color:#ccc;border-radius:0 3px 3px 0;animation:fi .2s}
+.la{border-left-color:#ff4444;color:#ff9999}
+.ls{border-left-color:#44ff88;color:#88ffbb}
+@keyframes fi{from{opacity:0;transform:translateX(-6px)}to{opacity:1;transform:translateX(0)}}
+#mm{position:absolute;bottom:76px;right:10px;width:110px;height:110px;border:1px solid rgba(255,180,0,.5);border-radius:5px;background:rgba(0,0,0,.85)}
+#btns{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);display:flex;gap:5px;pointer-events:all}
+.cb{background:rgba(0,0,0,.82);border:1px solid rgba(255,180,0,.5);border-radius:5px;color:#ffb400;padding:7px 12px;font-size:10px;font-family:'Courier New',monospace;cursor:pointer;text-transform:uppercase;letter-spacing:.07em;transition:all .15s}
+.cb:hover{background:rgba(255,180,0,.22)}
+#hint{position:absolute;top:50%;left:10px;transform:translateY(-50%);background:rgba(0,0,0,.72);border:1px solid rgba(255,255,255,.08);border-radius:5px;padding:7px 9px;color:#777;font-size:8px;line-height:1.9}
+#win,#lose{position:fixed;top:0;left:0;width:100%;height:100%;display:none;align-items:center;justify-content:center;pointer-events:all;z-index:100}
+#win{background:rgba(0,18,0,.92)}
+#lose{background:rgba(18,0,0,.92)}
+.ebox{text-align:center;padding:28px 36px;border-radius:11px;max-width:340px}
+#win .ebox{border:2px solid #44ff88}
+#lose .ebox{border:2px solid #ff4444}
+.et{font-size:32px;font-weight:bold;letter-spacing:.1em;margin-bottom:8px}
+#win .et{color:#44ff88}
+#lose .et{color:#ff4444}
+.es{color:#aaa;font-size:11px;margin-bottom:18px;line-height:1.7}
+.eb{background:#ffb400;border:none;border-radius:7px;color:#000;padding:10px 24px;font-size:12px;font-family:'Courier New',monospace;font-weight:bold;cursor:pointer;letter-spacing:.05em;margin:4px}
+#garage{position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(5,8,15,.97);display:flex;align-items:center;justify-content:center;pointer-events:all;flex-direction:column;gap:0;z-index:200}
+.gtitle{color:#ffb400;font-size:26px;font-weight:bold;letter-spacing:.15em;margin-bottom:4px;font-family:'Courier New',monospace}
+.gsub{color:#556;font-size:11px;margin-bottom:22px;letter-spacing:.1em}
+.gcars{display:flex;gap:16px;margin-bottom:24px;flex-wrap:wrap;justify-content:center}
+.gcard{background:#0d1018;border:2px solid #222;border-radius:10px;padding:14px 18px;cursor:pointer;transition:all .2s;text-align:center;width:160px}
+.gcard:hover,.gcard.sel{border-color:#ffb400;background:#131820}
+.gcard.sel{box-shadow:0 0 18px rgba(255,180,0,.25)}
+.gcname{color:#fff;font-size:11px;font-weight:bold;margin-top:8px;letter-spacing:.07em}
+.gcstat{color:#556;font-size:9px;margin-top:3px;line-height:1.6}
+.gcbadge{font-size:8px;padding:2px 7px;border-radius:10px;display:inline-block;margin-top:4px}
+.lvls{display:flex;gap:10px;margin-bottom:20px;flex-wrap:wrap;justify-content:center}
+.lvlbtn{background:#0d1018;border:1px solid #222;border-radius:7px;color:#556;padding:8px 16px;font-size:10px;font-family:'Courier New',monospace;cursor:pointer;transition:all .2s;letter-spacing:.07em}
+.lvlbtn:hover,.lvlbtn.asel{border-color:#ffb400;color:#ffb400;background:#131820}
+.modebtn{background:#0d1018;border:2px solid #222;border-radius:10px;color:#556;padding:12px 28px;font-size:12px;font-family:'Courier New',monospace;cursor:pointer;transition:all .2s;letter-spacing:.07em;margin:0 8px}
+.modebtn:hover,.modebtn.sel{border-color:#ffb400;color:#ffb400;background:#131820}
+#reinforceHints{position:absolute;bottom:120px;left:10px;display:none;flex-direction:column;gap:2px;pointer-events:none}
+.rh{color:#ffb400;font-size:8px;background:rgba(0,0,0,.7);padding:2px 5px;border-radius:3px}
+#levelBadge{position:absolute;top:10px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.8);border:1px solid rgba(255,180,0,.4);border-radius:5px;padding:5px 14px;color:#ffb400;font-size:10px;letter-spacing:.1em;white-space:nowrap}
+</style>
+</head>
+<body>
+<canvas id="gc"></canvas>
+<div id="ui">
+<div id="levelBadge">LEVEL 1 — ROOKIE</div>
+<div id="hud">
+<div class="hp"><div class="hl">Speed</div><div class="hv" id="spd">0 mph</div></div>
+<div class="hp"><div class="hl">Heat</div><div class="bar"><div class="bf" id="hf" style="width:0%;background:#44ff88"></div></div><div style="color:#ffb400;font-size:9px;margin-top:2px" id="hl2">CLEAR</div></div>
+<div class="hp"><div class="hl">Bus to Dest.</div><div class="bar"><div class="bf" id="df" style="width:100%;background:#ff4444"></div></div><div style="color:#ff6666;font-size:9px;margin-top:2px" id="dl">Far</div></div>
+<div class="hp"><div class="hl">Escorts</div><div class="hv" id="ec">6</div></div>
+<div class="hp"><div class="hl">Status</div><div class="hv" id="sv" style="font-size:10px;color:#aaa">CHASE</div></div>
+<div class="hp"><div class="hl">Player HP</div><div class="bar"><div class="bf" id="phpf" style="width:100%;background:#44ff88"></div></div></div>
+</div>
+<div id="toolbar">
+<div class="tb" onclick="useEMP()"><span class="tc" id="ec2">3</span>EMP</div>
+<div class="tb" onclick="useSpike()"><span class="tc" id="sc2">2</span>SPIKES</div>
+<div class="tb" onclick="useBoost()"><span class="tc">INF</span>BOOST</div>
+</div>
+<div id="hint">WASD / Arrows = Drive<br>E = EMP &nbsp; S = Spikes<br>B = Boost &nbsp; G = Garage</div>
+<div id="log"></div>
+<div id="reinforceHints">
+<div class="rh">1 = NYPD Cruiser</div>
+<div class="rh">2 = NYPD Van</div>
+<div class="rh">3 = NYPD Motorbike</div>
+<div class="rh">4 = NYPD SUV</div>
+<div class="rh">5 = Undercover Car</div>
+<div class="rh">6 = Roadblock</div>
+</div>
+<canvas id="mm" width="110" height="110"></canvas>
+<div id="btns">
+<button class="cb" onclick="openGarage()">GARAGE</button>
+<button class="cb" onclick="restartGame()">RESTART</button>
+<button class="cb" id="pb" onclick="togglePause()">PAUSE</button>
+</div>
+<div id="win"><div class="ebox"><div class="et" id="winTitle">HEIST SUCCESS!</div><div class="es" id="winMsg">Prison bus captured!<br>All escorts neutralized.<br>You escaped clean.</div><button class="eb" onclick="nextLevel()">NEXT LEVEL</button><button class="eb" onclick="openGarage()">GARAGE</button></div></div>
+<div id="lose"><div class="ebox"><div class="et">MISSION FAILED</div><div class="es" id="lr">The convoy reached its destination.</div><button class="eb" onclick="restartGame()">RETRY</button><button class="eb" onclick="openGarage()">GARAGE</button></div></div>
+</div>
+<div id="garage">
+<div class="gtitle">GARAGE</div>
+<div class="gsub">SELECT YOUR RIDE — THEN PICK A LEVEL</div>
+<div style="display:flex;gap:16px;margin-bottom:18px">
+<button class="modebtn sel" id="modeHeist" onclick="setMode('heist')">HEIST MODE</button>
+<button class="modebtn" id="modeConvoy" onclick="setMode('convoy')">CONVOY MODE</button>
+</div>
+<div class="gcars" id="garageCards"></div>
+<div style="color:#556;font-size:9px;margin-bottom:10px;letter-spacing:.08em" id="lvlLabel">SELECT LEVEL</div>
+<div class="lvls" id="lvlBtns"></div>
+<button class="eb" onclick="startFromGarage()" style="margin-top:4px;font-size:13px;padding:12px 32px" id="startBtn">START HEIST</button>
+</div>
+<script>
+const gc=document.getElementById('gc');
+const ctx=gc.getContext('2d');
+const mmC=document.getElementById('mm');
+const mmx=mmC.getContext('2d');
+let W,H;
+function resize(){W=gc.width=window.innerWidth;H=gc.height=window.innerHeight}
+resize();window.addEventListener('resize',resize);
+const WORLD=5000;
+const VEHICLES=[
+{id:'camaro',name:'Camaro SS',speed:6.2,acc:.22,brake:.17,width:24,height:42,desc:'Top speed: High\nHandling: Good\nArmor: Medium',badge:'PLAYER',badgeC:'#ffb400'},
+{id:'muscle',name:'Dodge Charger',speed:6.8,acc:.19,brake:.14,width:25,height:44,desc:'Top speed: Very High\nHandling: Low\nArmor: High',badge:'HEAVY',badgeC:'#ff6600'},
+{id:'offroad',name:'F-250 Truck',speed:5.2,acc:.28,brake:.2,width:28,height:46,desc:'Top speed: Medium\nHandling: Med\nArmor: Max',badge:'TOUGH',badgeC:'#44aaff'},
+{id:'sport',name:'Ferrari F40',speed:8,acc:.32,brake:.22,width:22,height:40,desc:'Top speed: Max\nHandling: Excellent\nArmor: Low',badge:'FAST',badgeC:'#44ff88'},
+{id:'interceptor',name:'Police Interceptor',speed:7.0,acc:.22,brake:.18,width:23,height:43,desc:'Top speed: High\nHandling: Med\nArmor: Med-High',badge:'PURSUIT',badgeC:'#2299ff'},
+{id:'supercar',name:'Lambo Countach',speed:8.8,acc:.35,brake:.25,width:22,height:41,desc:'Top speed: Extreme\nHandling: Excellent\nArmor: Very Low',badge:'EXOTIC',badgeC:'#ffaa00'},
+{id:'buggy',name:'Dune Buggy',speed:5.8,acc:.3,brake:.22,width:26,height:38,desc:'Top speed: Medium\nHandling: Good\nArmor: Med-Low',badge:'OFF-ROAD',badgeC:'#ff8800'},
+{id:'jeep',name:'Wrangler Jeep',speed:5.5,acc:.26,brake:.19,width:26,height:40,desc:'Top speed: Med\nHandling: Good\nArmor: Med-High',badge:'JEEP',badgeC:'#88aa44'},
+{id:'mustang',name:'Ford Mustang',speed:7.2,acc:.25,brake:.16,width:24,height:44,desc:'Top speed: High\nHandling: Good\nArmor: Med',badge:'MUSCLE',badgeC:'#bb2222'},
+{id:'suburban',name:'Chevy Suburban',speed:5.0,acc:.22,brake:.22,width:30,height:50,desc:'Top speed: Low\nHandling: Low\nArmor: Max',badge:'SUV',badgeC:'#cccccc'},
+];
+const LEVELS=[
+{id:1,name:'ROOKIE',escorts:4,busSpeed:1.0,traffic:8,trafficSpeed:.6,heatDecay:.06,label:'LEVEL 1'},
+{id:2,name:'STREET',escorts:6,busSpeed:1.3,traffic:14,trafficSpeed:.8,heatDecay:.04,label:'LEVEL 2'},
+{id:3,name:'WANTED',escorts:9,busSpeed:1.6,traffic:22,trafficSpeed:1.0,heatDecay:.025,label:'LEVEL 3'},
+{id:4,name:'FEDERAL',escorts:12,busSpeed:2.0,traffic:32,trafficSpeed:1.2,heatDecay:.015,label:'LEVEL 4'},
+{id:5,name:'NATIONAL',escorts:15,busSpeed:2.4,traffic:40,trafficSpeed:1.4,heatDecay:.01,label:'LEVEL 5'},
+{id:6,name:'MAXIMUM',escorts:18,busSpeed:2.8,traffic:50,trafficSpeed:1.6,heatDecay:.005,label:'LEVEL 6'},
+];
+let selVehicle=VEHICLES[0];
+let selLevel=LEVELS[0];
+let selMode='heist';
+let gOpen=true;
+
+function setMode(m){
+  selMode=m;
+  document.getElementById('modeHeist').classList.toggle('sel',m==='heist');
+  document.getElementById('modeConvoy').classList.toggle('sel',m==='convoy');
+  buildGarage();
+}
+function buildGarage(){
+  const cc=document.getElementById('garageCards');
+  const lvlDiv=document.getElementById('lvlBtns');
+  const lvlLabel=document.getElementById('lvlLabel');
+  const startBtn=document.getElementById('startBtn');
+  if(selMode==='heist'){
+    cc.style.display='';
+    lvlLabel.style.display='';
+    lvlDiv.parentElement.style.display='';
+    startBtn.textContent='START HEIST';
+    cc.innerHTML='';
+    VEHICLES.forEach(v=>{
+      const c=document.createElement('div');
+      c.className='gcard'+(v.id===selVehicle.id?' sel':'');
+      c.innerHTML=`<canvas width="130" height="60" id="gc_${v.id}"></canvas><div class="gcname">${v.name}</div><div class="gcstat">${v.desc.replace(/\n/g,'<br>')}</div><span class="gcbadge" style="color:${v.badgeC};background:rgba(255,180,0,.18);border:1px solid ${v.badgeC}40">${v.badge}</span>`;
+      c.onclick=()=>{selVehicle=v;buildGarage()};
+      cc.appendChild(c);
+      setTimeout(()=>drawGarageVehicle(v),10);
+    });
+    lvlDiv.innerHTML='';
+    LEVELS.forEach(l=>{
+      const b=document.createElement('button');
+      b.className='lvlbtn'+(l.id===selLevel.id?' asel':'');
+      b.textContent=l.label+' — '+l.name;
+      b.onclick=()=>{selLevel=l;buildGarage()};
+      lvlDiv.appendChild(b);
+    });
+  } else {
+    cc.style.display='none';
+    lvlLabel.style.display='none';
+    lvlDiv.parentElement.style.display='none';
+    startBtn.textContent='START CONVOY';
+  }
+}
+function drawGarageVehicle(v){
+  const canvas=document.getElementById('gc_'+v.id);
+  if(!canvas)return;
+  const c=canvas.getContext('2d');
+  c.clearRect(0,0,130,60);
+  const cx=65,cy=30;
+  if(v.id==='camaro')drawCamaro(c,cx,cy,0,1.5,true,24,42);
+  else if(v.id==='muscle')drawMuscle(c,cx,cy,0,1.4,true);
+  else if(v.id==='offroad')drawTruckV(c,cx,cy,0,1.3,true);
+  else if(v.id==='sport')drawSport(c,cx,cy,0,1.5,true);
+  else if(v.id==='interceptor')drawNYPDPoliceCar(c,cx,cy,0,1.4,false);
+  else if(v.id==='supercar')drawSupercar(c,cx,cy,0,1.5,true);
+  else if(v.id==='buggy')drawBuggy(c,cx,cy,0,1.4,true);
+  else if(v.id==='jeep')drawJeep(c,cx,cy,0,1.4,true);
+  else if(v.id==='mustang')drawMustang(c,cx,cy,0,1.4,true);
+  else if(v.id==='suburban')drawSuburban(c,cx,cy,0,1.3,true);
+}
+function startFromGarage(){
+  document.getElementById('garage').style.display='none';
+  gOpen=false;
+  document.getElementById('levelBadge').textContent=selLevel.label+' — '+selLevel.name+' ('+(selMode==='heist'?'HEIST':'CONVOY')+')';
+  restartGame();
+}
+function openGarage(){
+  document.getElementById('garage').style.display='flex';
+  document.getElementById('win').style.display='none';
+  document.getElementById('lose').style.display='none';
+  gOpen=true;paused=false;
+  buildGarage();
+}
+function nextLevel(){
+  const idx=LEVELS.findIndex(l=>l.id===selLevel.id);
+  if(idx<LEVELS.length-1)selLevel=LEVELS[idx+1];
+  openGarage();
+}
+const convoyPath=[
+{x:300,y:400},{x:300,y:1200},{x:1200,y:1200},{x:1200,y:2000},
+{x:2500,y:2000},{x:2500,y:2800},{x:3800,y:2800},{x:3800,y:3500},
+{x:4600,y:3500}
+];
+const DEST={x:4600,y:3500};
+const roads=[
+{x1:0,y1:600,x2:5000,y2:600,w:90},{x1:0,y1:1500,x2:5000,y2:1500,w:90},
+{x1:0,y1:2500,x2:5000,y2:2500,w:90},{x1:0,y1:3800,x2:5000,y2:3800,w:70},
+{x1:600,y1:0,x2:600,y2:5000,w:80},{x1:1500,y1:0,x2:1500,y2:5000,w:80},
+{x1:2500,y1:0,x2:2500,y2:5000,w:80},{x1:3500,y1:0,x2:3500,y2:5000,w:70},
+{x1:4400,y1:0,x2:4400,y2:5000,w:70},
+{x1:300,y1:400,x2:300,y2:1200,w:60},{x1:1200,y1:1200,x2:1200,y2:2000,w:60},
+{x1:2500,y1:2000,x2:2500,y2:2800,w:60},{x1:3800,y1:2800,x2:3800,y2:3500,w:60},
+];
+let buildings=[],trees=[],trafficCars=[];
+function genWorld(){
+buildings=[];trees=[];
+const bldColors=['#1a1e28','#1e2218','#221e18','#181e24','#1e1824','#1a2220','#241818','#182420'];
+const zones=[
+[50,50,300,80],[50,700,260,70],[50,1600,280,70],[50,2600,260,65],
+[700,50,280,75],[700,700,300,70],[700,1600,260,70],[700,2600,280,68],
+[1600,50,290,72],[1600,700,260,70],[1600,1600,280,68],[1600,2600,260,70],
+[2600,50,270,70],[2600,700,280,68],[2600,1600,260,72],[2600,2600,280,70],
+[3600,50,270,70],[3600,700,250,65],[3600,1600,280,68],[3600,2600,260,70],
+[4500,50,260,70],[4500,700,250,68],[4500,2600,270,68],
+[100,4000,280,60],[700,4000,260,58],[1600,4000,280,60],[2600,4000,260,60],[3600,4000,280,58],
+];
+zones.forEach(([bx,by,sz,n])=>{
+for(let i=0;i<n;i++){
+const w=30+Math.random()*60,h=30+Math.random()*60;
+const x=bx+Math.random()*(sz-w),y=by+Math.random()*(sz-h);
+buildings.push({x,y,w,h,c:bldColors[Math.floor(Math.random()*bldColors.length)],win:Math.random()>.4,type:'generic'});
+}
+});
+for(let i=0;i<400;i++)trees.push({x:Math.random()*WORLD,y:Math.random()*WORLD,r:4+Math.random()*7});
+buildings.push({x:220,y:320,w:160,h:120,c:'#2a3a5a',win:false,type:'policeStation'});
+buildings.push({x:4520,y:3420,w:160,h:120,c:'#3a3020',win:false,type:'prison'});
+}
+function initTraffic(){
+trafficCars=[];
+const cols=['#3a3a4a','#2a3a2a','#3a2a2a','#2a2a3a','#4a3a2a','#2a3a3a'];
+for(let i=0;i<selLevel.traffic;i++){
+const r=roads[Math.floor(Math.random()*roads.length)];
+const t=Math.random();
+const cx=r.x1+(r.x2-r.x1)*t,cy=r.y1+(r.y2-r.y1)*t;
+const a=Math.atan2(r.x2-r.x1,-(r.y2-r.y1));
+const spd=(selLevel.trafficSpeed*.5+Math.random()*selLevel.trafficSpeed*.5)*(Math.random()<.5?1:-1);
+trafficCars.push({x:cx,y:cy,angle:a,speed:spd,width:18,height:32,color:cols[Math.floor(Math.random()*cols.length)],hit:0,fleeing:false});
+}
+}
+let paused=false,gameOver=false,frameCount=0;
+let empCount=3,spikeCount=2,heat=0,busCapProgress=0;
+let spikeStrips=[],particles=[],logs=[],pursuers=[],escorts=[];
+let bus={},player={},cam={x:0,y:0};
+let reinforceTimer=0, barricadeTimer=0, playerReinforceCooldown=0;
+let barricades=[],bullets=[];
+
+function initPlayer(){
+if(selMode==='heist'){
+const v=selVehicle;
+player={x:500,y:700,angle:0,speed:0,maxSpeed:v.speed,acc:v.acc,brake:v.brake,width:v.width,height:v.height,hp:100,boosting:false,boostTime:0,vid:v.id, isBus: false};
+}else{
+player={x:300,y:400,angle:Math.PI, speed:0, maxSpeed:selLevel.busSpeed*2.0, acc:0.3, brake:0.25, width:32, height:70, hp:800, boosting:false, boostTime:0, vid:'bus', isBus: true};
+bus=player;
+}
+}
+function initBus(){
+if(selMode==='heist') bus={x:300,y:400,angle:0,speed:0,pathIdx:0,width:32,height:70,hp:1200,reached:false};
+}
+function initEscorts(){
+const n=selLevel.escorts; escorts=[]; pursuers=[];
+const offsets=[{dx:-55,dy:-70},{dx:55,dy:-40},{dx:-65,dy:30},{dx:65,dy:60},{dx:-40,dy:-110},{dx:40,dy:-90},{dx:0,dy:-130},{dx:-80,dy:0},{dx:80,dy:0},{dx:-100,dy:50},{dx:100,dy:50},{dx:0,dy:80}];
+for(let i=0;i<n;i++){
+const o=offsets[i%offsets.length];
+let escortType = Math.random()<0.3?'police_car':Math.random()<0.5?'police_van':Math.random()<0.7?'police_bike':'police_suv';
+let w=22,h=36,hp=100;
+if(escortType==='police_van'){w=26;h=42;hp=130;}
+if(escortType==='police_bike'){w=18;h=30;hp=70;}
+if(escortType==='police_suv'){w=28;h=44;hp=180;}
+escorts.push({x:bus.x+o.dx,y:bus.y+o.dy,angle:selMode==='convoy'?Math.PI:0,speed:0,role:i<2?'lead':i<4?'side':'rear',width:w,height:h,hp,alive:true,disabled:0,aggro:i<4,pathIdx:0,type:escortType});
+}
+if(selMode==='convoy'){
+pursuers.push({x:800,y:800,angle:0,speed:0,width:22,height:36,hp:250,disabled:0,alive:true,type:'heister'});
+alog('A criminal is trying to intercept the bus!','a');
+document.getElementById('reinforceHints').style.display='flex';
+} else {
+document.getElementById('reinforceHints').style.display='none';
+}
+}
+const keys={};
+window.addEventListener('keydown',e=>{
+keys[e.key.toLowerCase()]=true;
+if(e.key.toLowerCase()==='e')useEMP();
+if(e.key.toLowerCase()==='s')useSpike();
+if(e.key.toLowerCase()==='b')useBoost();
+if(e.key.toLowerCase()==='g')openGarage();
+if(selMode==='convoy' && playerReinforceCooldown<=0 && !gameOver){
+if(e.key==='1'){ callReinforcement('police_car'); e.preventDefault(); }
+else if(e.key==='2'){ callReinforcement('police_van'); e.preventDefault(); }
+else if(e.key==='3'){ callReinforcement('police_bike'); e.preventDefault(); }
+else if(e.key==='4'){ callReinforcement('police_suv'); e.preventDefault(); }
+else if(e.key==='5'){ callReinforcement('undercover'); e.preventDefault(); }
+else if(e.key==='6'){ spawnBarricade(); e.preventDefault(); }
+}
+e.preventDefault();
+});
+window.addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+function callReinforcement(type){
+if(playerReinforceCooldown>0) return;
+playerReinforceCooldown=180;
+let w=22,h=36,hp=150;
+if(type==='police_van'){w=26;h=42;hp=200;}
+if(type==='police_bike'){w=18;h=30;hp=80;}
+if(type==='police_suv'){w=28;h=44;hp=220;}
+if(type==='undercover'){w=22;h=36;hp=160;}
+const pos=getSpawnPosFarFromPlayer(800);
+pursuers.push({x:pos.x,y:pos.y,angle:Math.random()*Math.PI*2,speed:0,width:w,height:h,hp,disabled:0,alive:true,type});
+alog('Reinforcements dispatched!','s');
+}
+function useEMP(){
+if(gameOver||paused||gOpen)return;
+if(empCount<=0){alog('No EMP charges!','a');return;}
+empCount--;document.getElementById('ec2').textContent=empCount;
+alog('EMP detonated!','s');addPart(player.x,player.y,'#44aaff',28,5);
+escorts.forEach(e=>{if(!e.alive)return;if(Math.hypot(e.x-player.x,e.y-player.y)<350){e.disabled=260;addPart(e.x,e.y,'#88ccff',10,2);}});
+pursuers.forEach(p=>{if(!p.alive)return;if(Math.hypot(p.x-player.x,p.y-player.y)<350){p.disabled=300;addPart(p.x,p.y,'#88ccff',10,2);}});
+barricades.forEach(b=>{if(Math.hypot(b.x-player.x,b.y-player.y)<350)b.active=false;});
+heat=Math.min(100,heat+8);
+}
+function useSpike(){
+if(gameOver||paused||gOpen)return;
+if(spikeCount<=0){alog('No spike strips!','a');return;}
+spikeCount--;document.getElementById('sc2').textContent=spikeCount;
+spikeStrips.push({x:player.x-Math.sin(player.angle)*35,y:player.y+Math.cos(player.angle)*35,active:true,life:700});
+alog('Spike strip deployed!');
+}
+function useBoost(){if(gameOver||paused||gOpen)return;player.boosting=true;player.boostTime=100;}
+function rectCollide(a,b){return Math.abs(a.x-b.x)<(a.width+b.width)/2+5&&Math.abs(a.y-b.y)<(a.height+b.height)/2+5}
+function steer(obj,tx,ty,spd){
+const dx=tx-obj.x,dy=ty-obj.y,dist=Math.hypot(dx,dy);
+if(dist<2)return;
+const da=Math.atan2(dx,-dy);let df=da-obj.angle;
+while(df>Math.PI)df-=Math.PI*2;while(df<-Math.PI)df+=Math.PI*2;
+obj.angle+=df*0.1; obj.x+=Math.sin(obj.angle)*spd; obj.y-=Math.cos(obj.angle)*spd;
+}
+function movePath(obj,path,spd){
+if(obj.pathIdx>=path.length-1)return;
+const t=path[obj.pathIdx+1],dx=t.x-obj.x,dy=t.y-obj.y,d=Math.hypot(dx,dy);
+if(d<spd+6){obj.pathIdx=Math.min(obj.pathIdx+1,path.length-1);return;}
+const da=Math.atan2(dx,-dy);let df=da-obj.angle;
+while(df>Math.PI)df-=Math.PI*2;while(df<-Math.PI)df+=Math.PI*2;
+obj.angle+=df*0.1; obj.x+=Math.sin(obj.angle)*spd; obj.y-=Math.cos(obj.angle)*spd;
+}
+function updatePlayer(){
+if(gameOver)return;
+const turn=.05,maxS=player.boosting?player.maxSpeed*1.65:player.maxSpeed;
+if(keys['a']||keys['arrowleft'])player.angle-=turn*(.4+Math.abs(player.speed)/maxS);
+if(keys['d']||keys['arrowright'])player.angle+=turn*(.4+Math.abs(player.speed)/maxS);
+if(keys['w']||keys['arrowup'])player.speed=Math.min(maxS,player.speed+player.acc);
+else if(keys['s']||keys['arrowdown'])player.speed=Math.max(-maxS*.45,player.speed-player.brake*2);
+else player.speed*=.965;
+player.x+=Math.sin(player.angle)*player.speed;player.y-=Math.cos(player.angle)*player.speed;
+player.x=Math.max(20,Math.min(WORLD-20,player.x));player.y=Math.max(20,Math.min(WORLD-20,player.y));
+if(player.boosting){player.boostTime--;if(player.boostTime<=0)player.boosting=false;}
+if(player.boosting&&frameCount%5===0)addPart(player.x-Math.sin(player.angle)*24,player.y+Math.cos(player.angle)*24,'#ff7700',4,2);
+document.getElementById('spd').textContent=Math.abs(Math.round(player.speed*11))+' mph';
+const phpf=document.getElementById('phpf');phpf.style.width=player.hp+'%';phpf.style.background=player.hp>50?'#44ff88':player.hp>25?'#ffaa00':'#ff4444';
+}
+function updateBus(){
+if(selMode==='convoy') return;
+if(gameOver)return;
+const aliveN=escorts.filter(e=>e.alive).length;
+const bs=selLevel.busSpeed+(.4-aliveN*.04)*(1+heat/150);
+movePath(bus,convoyPath,Math.max(.4,bs));
+if(Math.hypot(bus.x-DEST.x,bus.y-DEST.y)<90) endGame(false,'The convoy reached the prison!');
+if(aliveN===0 && reinforceTimer<=0) reinforceTimer=240;
+if(aliveN===0 && frameCount%240===0){
+spawnBusReinforcement();
+}
+}
+function getSpawnPosFarFromPlayer(minDist=800){
+for(let tries=0;tries<20;tries++){
+let x=Math.random()*WORLD,y=Math.random()*WORLD;
+if(Math.hypot(x-player.x,y-player.y)>minDist)return{x,y};
+}
+return{x:100,y:100};
+}
+function spawnBusReinforcement(){
+const regulars = pursuers.filter(p=>p.alive && p.type!=='swat');
+const maxRegular = 5;
+if(Math.random()<0.05 && !pursuers.some(p=>p.alive && p.type==='swat')){
+const pos=getSpawnPosFarFromPlayer(900);
+pursuers.push({x:pos.x,y:pos.y,angle:Math.random()*Math.PI*2,speed:0,width:28,height:48,hp:280,disabled:0,alive:true,type:'swat'});
+alog('SWAT van dispatched!','a');
+return;
+}
+if(regulars.length >= maxRegular) return;
+const types = ['police_car','police_van','police_bike','police_suv','undercover'];
+const type = types[Math.floor(Math.random()*types.length)];
+let w=22,h=36,hp=150;
+if(type==='police_van'){w=26;h=42;hp=200;}
+if(type==='police_bike'){w=18;h=30;hp=80;}
+if(type==='police_suv'){w=28;h=44;hp=220;}
+if(type==='undercover'){w=22;h=36;hp=160;}
+const pos=getSpawnPosFarFromPlayer(800);
+pursuers.push({x:pos.x,y:pos.y,angle:Math.random()*Math.PI*2,speed:0,width:w,height:h,hp,disabled:0,alive:true,type});
+alog('Bus called reinforcements!','a');
+}
+function spawnBarricade(){
+const road=roads[Math.floor(Math.random()*roads.length)];
+const t=0.2+Math.random()*0.6;
+const x=road.x1+(road.x2-road.x1)*t;
+const y=road.y1+(road.y2-road.y1)*t;
+const angle=Math.atan2(road.x2-road.x1,-(road.y2-road.y1));
+if(Math.hypot(x-player.x,y-player.y)<600)return;
+barricades.push({x,y,angle,active:true,officers:[{shootTimer:90+Math.floor(Math.random()*120)}]});
+alog('Roadblock deployed!','a');
+}
+function updateEscorts(){
+if(gameOver)return;
+const offsets=[{dx:-55,dy:-70},{dx:55,dy:-40},{dx:-65,dy:30},{dx:65,dy:60},{dx:-40,dy:-110},{dx:40,dy:-90},{dx:0,dy:-130},{dx:-80,dy:0},{dx:80,dy:0},{dx:-100,dy:50},{dx:100,dy:50},{dx:0,dy:80}];
+const bs=selLevel.busSpeed;
+escorts.forEach((e,i)=>{
+if(!e.alive)return;
+if(e.disabled>0){e.disabled--;addPart(e.x,e.y,'#88aaff',1,.5);return;}
+const o=offsets[i%offsets.length],tx0=bus.x+o.dx,ty0=bus.y+o.dy;
+let tx=tx0, ty=ty0;
+// In convoy mode, escorts attack heister
+if(selMode==='convoy'){
+const nearestHeister = pursuers.reduce((best,p)=>{
+if(!p.alive || p.type!=='heister') return best;
+const d = Math.hypot(e.x-p.x, e.y-p.y);
+if(!best || d < best.dist) return {p, dist:d};
+return best;
+}, null);
+if(nearestHeister && nearestHeister.dist < 600){
+tx = nearestHeister.p.x;
+ty = nearestHeister.p.y;
+}
+}
+const spd=Math.min(bs+.8,Math.hypot(tx-e.x,ty-e.y)*.1+.6);
+steer(e,tx,ty,spd);
+// damage player only if not in convoy mode or if the target is still the bus
+if(selMode!=='convoy' && e.aggro && heat>50){
+const pd=Math.hypot(player.x-e.x,player.y-e.y);
+if(pd<500){
+const ia=Math.atan2(player.x-e.x,-(player.y-e.y));let df=ia-e.angle;
+while(df>Math.PI)df-=Math.PI*2;while(df<-Math.PI)df+=Math.PI*2;
+e.angle+=df*.13;e.x+=Math.sin(e.angle)*(spd+.9);e.y-=Math.cos(e.angle)*(spd+.9);
+if(pd<48){
+player.speed=Math.max(-3,player.speed-1.2);
+player.hp=Math.max(0,player.hp-.35);
+addPart(player.x,player.y,'#ff4444',3,2);
+if(player.hp<=0){endGame(false,'Your vehicle was destroyed!');return;}
+}
+}
+}
+spikeStrips.forEach(sp=>{if(!sp.active)return;if(Math.hypot(e.x-sp.x,e.y-sp.y)<26){e.disabled=Math.max(e.disabled,200);sp.active=false;addPart(sp.x,sp.y,'#ffaa00',12,2.5);alog('Escort tire spiked!','s');}});
+// escorts vs heister (convoy mode)
+if(selMode==='convoy'){
+pursuers.forEach(p=>{
+if(!p.alive || p.type!=='heister') return;
+if(rectCollide(e,p) && Math.abs(p.speed)>2){
+const imp = Math.abs(p.speed);
+e.hp -= imp*4;
+p.hp -= imp*6;
+addPart(p.x,p.y,'#ff6600',10,3);
+if(e.hp<=0) e.alive = false;
+if(p.hp<=0) p.alive = false;
+}
+});
+}
+if(rectCollide(player,e)&&Math.abs(player.speed)>2){
+const imp=Math.abs(player.speed);e.hp-=imp*9;heat=Math.min(100,heat+3);
+addPart(e.x,e.y,'#ff6600',10,3.5);
+player.speed*=-.45;
+const dx=e.x-player.x,dy=e.y-player.y,d=Math.hypot(dx,dy)||1;
+e.x+=dx/d*10;e.y+=dy/d*10;
+if(e.hp<=0){e.alive=false;addPart(e.x,e.y,'#ff4400',30,4.5);alog('Escort neutralized!','s');heat=Math.min(100,heat+18);}
+}
+});
+}
+function updatePursuers(){
+if(gameOver)return;
+pursuers.forEach(p=>{
+if(!p.alive)return;
+if(p.disabled>0){p.disabled--;addPart(p.x,p.y,'#88aaff',1,.5);return;}
+let targetX=player.x, targetY=player.y;
+if(p.type==='heister'){
+const aliveEsc = escorts.filter(e=>e.alive);
+if(aliveEsc.length>0){
+let nearest=null, minDist=Infinity;
+aliveEsc.forEach(e=>{
+const d=Math.hypot(p.x-e.x, p.y-e.y);
+if(d<minDist){ minDist=d; nearest=e; }
+});
+if(nearest && minDist < 700){ targetX=nearest.x; targetY=nearest.y; }
+}
+}
+const pd=Math.hypot(targetX-p.x, targetY-p.y);
+const spd=p.type==='heister'?Math.min(selLevel.busSpeed+1.8,pd*.12+1.0):p.type==='swat'?Math.min(selLevel.busSpeed+2.2,pd*.14+1.2):Math.min(selLevel.busSpeed+1.8,pd*.12+1.0);
+steer(p,targetX,targetY,spd);
+spikeStrips.forEach(sp=>{
+if(!sp.active)return;
+if(Math.hypot(p.x-sp.x,p.y-sp.y)<26){
+p.disabled=Math.max(p.disabled,p.type==='swat'?300:250);
+sp.active=false;addPart(sp.x,sp.y,'#ffaa00',12,2.5);
+alog((p.type==='swat'?'SWAT':'Pursuer')+' spiked!','s');
+}
+});
+if(rectCollide(player,p) && Math.abs(p.speed)>2){
+const imp=Math.abs(p.speed);
+let dmg;
+if(p.type==='heister') dmg=imp*6;
+else if(p.type==='swat')dmg=imp*4;
+else if(p.type==='police_car')dmg=imp*6;
+else if(p.type==='police_van')dmg=imp*5;
+else if(p.type==='police_suv')dmg=imp*4;
+else if(p.type==='undercover')dmg=imp*6;
+else dmg=imp*7;
+p.hp-=dmg;addPart(p.x,p.y,'#ff6600',10,3);
+player.speed*=-.4;
+if(p.type==='heister') player.hp-=1.0;
+else if(p.type==='swat')player.hp-=1.2;
+else if(p.type==='police_car')player.hp-=0.7;
+else if(p.type==='police_van')player.hp-=0.9;
+else if(p.type==='police_suv')player.hp-=1.0;
+else if(p.type==='undercover')player.hp-=0.6;
+else player.hp-=0.4;
+addPart(player.x,player.y,'#ff4444',2,1.5);
+if(player.hp<=0){endGame(false,'Your vehicle was destroyed!');return;}
+const dx=p.x-player.x,dy=p.y-player.y,d=Math.hypot(dx,dy)||1;
+p.x+=dx/d*8;p.y+=dy/d*8;
+if(p.hp<=0){
+p.alive=false;addPart(p.x,p.y,'#ff4400',25,4);
+alog((p.type==='heister'?'Heister':p.type==='swat'?'SWAT':'Pursuer')+' destroyed!','s');
+if(p.type!=='swat'&&p.type!=='heister')heat=Math.min(100,heat+10);
+}
+}
+});
+pursuers=pursuers.filter(p=>p.alive||p.disabled>0);
+}
+function updateTraffic(){
+trafficCars.forEach(tc=>{
+if(tc.hit>0){tc.hit--;if(!tc.fleeing){tc.fleeing=true;tc.angle+=Math.PI*(Math.random()>.5?1:-1)*.5;}}
+tc.x+=Math.sin(tc.angle)*tc.speed;tc.y-=Math.cos(tc.angle)*tc.speed;
+tc.x=Math.max(20,Math.min(WORLD-20,tc.x));tc.y=Math.max(20,Math.min(WORLD-20,tc.y));
+const pd=Math.hypot(player.x-tc.x,player.y-tc.y);
+if(pd<36&&Math.abs(player.speed)>1.5){
+tc.hit=120;heat=Math.min(100,heat+5);
+player.speed*=-.3;
+addPart(tc.x,tc.y,'#ffaa00',8,2);
+}
+});
+}
+function updateBarricades(){
+if(heat>50){
+if(barricadeTimer>0)barricadeTimer--;
+else{barricadeTimer=900+Math.floor(Math.random()*600);spawnBarricade();}
+}
+barricades.forEach(b=>{
+if(!b.active)return;
+const dx=player.x-b.x,dy=player.y-b.y;
+const dist=Math.hypot(dx,dy);
+if(dist<60&&Math.abs(player.speed)>1){
+player.speed*=-.5;
+player.hp=Math.max(0,player.hp-0.3);
+addPart(player.x,player.y,'#ff4400',5,2);
+if(player.hp<=0)endGame(false,'Crashed into barricade!');
+}
+b.officers.forEach(o=>{
+if(o.shootTimer>0)o.shootTimer--;
+else{
+o.shootTimer=120+Math.floor(Math.random()*60);
+const ox=b.x-Math.sin(b.angle)*20+Math.sin(b.angle)*15;
+const oy=b.y+Math.cos(b.angle)*20-Math.cos(b.angle)*15;
+const bulletAngle=Math.atan2(player.y-oy,player.x-ox);
+bullets.push({x:ox,y:oy,vx:Math.cos(bulletAngle)*6,vy:Math.sin(bulletAngle)*6,life:80});
+}
+});
+});
+barricades=barricades.filter(b=>b.active);
+bullets=bullets.filter(b=>{b.x+=b.vx;b.y+=b.vy;b.life--;return b.life>0;});
+bullets.forEach(b=>{
+if(Math.hypot(b.x-player.x,b.y-player.y)<12){
+player.hp=Math.max(0,player.hp-0.15);
+addPart(player.x,player.y,'#ffff00',2,1);
+b.life=0;
+if(player.hp<=0)endGame(false,'Shot by police!');
+}
+});
+}
+function updateBusCap(){
+if(selMode==='convoy') return;
+if(gameOver)return;
+const aliveN=escorts.filter(e=>e.alive).length;
+const busNear=Math.hypot(player.x-bus.x,player.y-bus.y)<72;
+if(busNear&&player.speed<1.8&&aliveN===0){
+busCapProgress=Math.min(100,busCapProgress+.9);bus.speed=Math.max(0,bus.speed-.05);
+document.getElementById('sv').textContent='CAPTURING '+Math.round(busCapProgress)+'%';
+if(busCapProgress>=100)endGame(true,'Bus captured!');
+}else if(rectCollide(player,bus)&&aliveN===0){
+busCapProgress=Math.min(100,busCapProgress+.4);bus.hp-=Math.abs(player.speed)*4;
+document.getElementById('sv').textContent='RAMMING '+Math.round(busCapProgress)+'%';
+if(busCapProgress>=100||bus.hp<=0)endGame(true,'Bus neutralized!');
+}else{
+busCapProgress=Math.max(0,busCapProgress-.4);
+document.getElementById('sv').textContent=aliveN===0?'RAM THE BUS!':busNear?'NEAR BUS':'CHASE';
+}
+const prog=getBusProg();const rem=Math.round((1-prog)*100);
+document.getElementById('df').style.width=rem+'%';
+document.getElementById('dl').textContent=rem+'% remaining';
+document.getElementById('ec').textContent=escorts.filter(e=>e.alive).length;
+}
+function getBusProg(){
+let total=0;for(let i=0;i<convoyPath.length-1;i++){const a=convoyPath[i],b=convoyPath[i+1];total+=Math.hypot(b.x-a.x,b.y-a.y);}
+let done=0;for(let i=0;i<bus.pathIdx;i++){const a=convoyPath[i],b=convoyPath[i+1];done+=Math.hypot(b.x-a.x,b.y-a.y);}
+if(bus.pathIdx<convoyPath.length-1){const a=convoyPath[bus.pathIdx],b=convoyPath[bus.pathIdx+1];done+=Math.min(Math.hypot(bus.x-a.x,bus.y-a.y),Math.hypot(b.x-a.x,b.y-a.y));}
+return done/total;
+}
+function updateHeat(){
+heat=Math.max(0,heat-selLevel.heatDecay);
+const f=document.getElementById('hf');f.style.width=heat+'%';
+let c='#44ff88',lbl='CLEAR';
+if(heat>75){c='#ff2222';lbl='FEDERAL ALERT';}
+else if(heat>50){c='#ff6600';lbl='HIGH ALERT';}
+else if(heat>25){c='#ffaa00';lbl='MODERATE';}
+f.style.background=c;document.getElementById('hl2').textContent=lbl;
+if(heat>=75&&!pursuers.some(p=>p.alive&&p.type==='swat')) spawnSwatPursuer();
+}
+function spawnSwatPursuer(){
+if(pursuers.some(p=>p.alive&&p.type==='swat'))return;
+const pos=getSpawnPosFarFromPlayer(800);
+pursuers.push({x:pos.x,y:pos.y,angle:Math.random()*Math.PI*2,speed:0,width:28,height:48,hp:280,disabled:0,alive:true,type:'swat'});
+alog('SWAT vehicle deployed!','a');
+}
+function updateParticles(){particles=particles.filter(p=>{p.x+=p.vx;p.y+=p.vy;p.vx*=.91;p.vy*=.91;p.life--;return p.life>0;});}
+function updateSpikes(){spikeStrips=spikeStrips.filter(s=>{s.life--;return s.life>0;});}
+function addPart(x,y,c,n=8,sp=3){for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,s=sp*(.5+Math.random()*.5);particles.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,c,life:30+Math.random()*30,maxLife:60});}}
+function updateCamera(){
+const tx=player.x-W/2,ty=player.y-H/2;
+cam.x+=(tx-cam.x)*.1;cam.y+=(ty-cam.y)*.1;
+cam.x=Math.max(0,Math.min(WORLD-W,cam.x));cam.y=Math.max(0,Math.min(WORLD-H,cam.y));
+}
+function alog(msg,t=''){
+const el=document.createElement('div');el.className='le'+(t?' l'+t:'');el.textContent=msg;
+const c=document.getElementById('log');c.insertBefore(el,c.firstChild);
+logs.unshift(el);if(logs.length>5)c.removeChild(logs.pop());
+setTimeout(()=>{if(el.parentNode)el.parentNode.removeChild(el);logs=logs.filter(l=>l!==el);},4500);
+}
+function endGame(win,msg=''){
+if(gameOver)return;gameOver=true;
+if(win){
+document.getElementById('win').style.display='flex';
+if(msg) document.getElementById('winMsg').textContent=msg;
+}else{
+document.getElementById('lose').style.display='flex';
+document.getElementById('lr').textContent=msg||'The convoy reached its destination.';
+}
+}
+function togglePause(){paused=!paused;document.getElementById('pb').textContent=paused?'RESUME':'PAUSE';}
+function restartGame(){
+gameOver=false;paused=false;frameCount=0;empCount=3;spikeCount=2;heat=0;busCapProgress=0;
+spikeStrips=[];particles=[];logs=[];pursuers=[];barricades=[];bullets=[];
+reinforceTimer=0;barricadeTimer=600;playerReinforceCooldown=0;
+gOpen=false;
+document.getElementById('ec2').textContent=3;document.getElementById('sc2').textContent=2;
+document.getElementById('log').innerHTML='';
+document.getElementById('win').style.display='none';document.getElementById('lose').style.display='none';
+document.getElementById('pb').textContent='PAUSE';
+document.getElementById('levelBadge').textContent=selLevel.label+' — '+selLevel.name+' ('+(selMode==='heist'?'HEIST':'CONVOY')+')';
+initPlayer();initBus();initEscorts();initTraffic();
+cam={x:player.x-W/2,y:player.y-H/2};
+alog('Mission started!','a');
+}
+function drawRoad(r){
+const isHwy=r.w>=80;
+ctx.strokeStyle=isHwy?'#232830':'#1e2228';ctx.lineWidth=r.w+12;ctx.lineCap='square';
+ctx.beginPath();ctx.moveTo(r.x1,r.y1);ctx.lineTo(r.x2,r.y2);ctx.stroke();
+ctx.strokeStyle=isHwy?'#2a3040':'#252830';ctx.lineWidth=r.w;
+ctx.beginPath();ctx.moveTo(r.x1,r.y1);ctx.lineTo(r.x2,r.y2);ctx.stroke();
+ctx.strokeStyle='rgba(255,255,200,0.07)';ctx.lineWidth=1.5;ctx.setLineDash([18,22]);
+ctx.beginPath();ctx.moveTo(r.x1,r.y1);ctx.lineTo(r.x2,r.y2);ctx.stroke();ctx.setLineDash([]);
+}
+function drawBuilding(b){
+if(b.type==='policeStation'){
+ctx.fillStyle='#2a3a5a';ctx.fillRect(b.x,b.y,b.w,b.h);
+ctx.fillStyle='#1a2a4a';ctx.font='bold 10px Arial';ctx.textAlign='center';
+ctx.fillText('POLICE STATION',b.x+b.w/2,b.y+20);
+ctx.fillStyle='#ffb400';ctx.fillRect(b.x+10,b.y+40,b.w-20,4);
+ctx.fillStyle='#ffb400';ctx.fillRect(b.x+10,b.y+50,b.w-20,4);
+ctx.fillStyle='#ffb400';ctx.fillRect(b.x+10,b.y+60,b.w-20,4);
+return;
+}
+if(b.type==='prison'){
+ctx.fillStyle='#3a3020';ctx.fillRect(b.x,b.y,b.w,b.h);
+ctx.fillStyle='#2a2010';ctx.font='bold 10px Arial';ctx.textAlign='center';
+ctx.fillText('STATE PRISON',b.x+b.w/2,b.y+20);
+for(let i=0;i<5;i++){ctx.fillRect(b.x+20+i*28,b.y+60,10,50);}
+return;
+}
+ctx.fillStyle=b.c;ctx.fillRect(b.x,b.y,b.w,b.h);
+ctx.strokeStyle='rgba(255,255,255,0.04)';ctx.lineWidth=1;ctx.strokeRect(b.x,b.y,b.w,b.h);
+if(b.win){
+ctx.fillStyle='rgba(255,240,120,0.18)';
+const cols=Math.max(1,Math.floor(b.w/14)),rows=Math.max(1,Math.floor(b.h/16));
+for(let r=0;r<rows;r++)for(let c=0;c<cols;c++)if(Math.random()>.4)ctx.fillRect(b.x+4+c*14,b.y+4+r*16,8,10);
+}
+}
+function drawTree(t){
+ctx.fillStyle='#1a2e18';ctx.beginPath();ctx.arc(t.x,t.y,t.r+2,0,Math.PI*2);ctx.fill();
+ctx.fillStyle='#243c1f';ctx.beginPath();ctx.arc(t.x,t.y,t.r,0,Math.PI*2);ctx.fill();
+}
+// ---- Vehicle drawings with distinct police looks ----
+function drawCamaro(c,x,y,angle,scale=1,garage=false,wOverride,hOverride){
+c.save();c.translate(x,y);c.rotate(angle);c.scale(scale,scale);
+const w = wOverride || (garage?24:player.width||24);
+const h = hOverride || (garage?42:player.height||42);
+c.fillStyle='rgba(0,0,0,0.3)';c.fillRect(-w/2+3,-h/2+3,w,h);
+c.fillStyle='#e8eaec';c.beginPath();c.roundRect(-w/2,-h/2,w,h,3);c.fill();
+c.fillStyle='#cc0000';c.fillRect(-w/2,-h/2+h*.62,w,6);
+c.fillStyle='rgba(140,185,230,0.7)';c.fillRect(-w/2+2,-h/2+3,w-4,h*.28);
+c.fillStyle='rgba(0,0,0,0.9)';c.fillRect(-w/2+2,h*.18,6,4);c.fillRect(w/2-8,h*.18,6,4);
+c.fillStyle='#ffdd00';c.fillRect(-w/2,h*.28,6,4);c.fillRect(w/2-6,h*.28,6,4);
+c.fillStyle='rgba(255,255,255,0.12)';c.fillRect(-w/2+1,-h/2+1,2,h*.6);
+c.restore();
+}
+function drawMuscle(c,x,y,angle,scale=1){c.save();c.translate(x,y);c.rotate(angle);c.scale(scale,scale);const w=25,h=44;c.fillStyle='rgba(0,0,0,0.3)';c.fillRect(-w/2+3,-h/2+3,w,h);c.fillStyle='#1a1a1a';c.beginPath();c.roundRect(-w/2,-h/2,w,h,3);c.fill();c.fillStyle='#ff4400';c.fillRect(-w/2,-h/2+h*.55,w,6);c.fillStyle='rgba(120,160,200,0.6)';c.fillRect(-w/2+2,-h/2+3,w-4,h*.3);c.fillStyle='#ff6600';c.fillRect(-w/2,-h/2,w/2,5);c.fillRect(2,-h/2,w/2,5);c.restore();}
+function drawTruckV(c,x,y,angle,scale=1){c.save();c.translate(x,y);c.rotate(angle);c.scale(scale,scale);const w=28,h=46;c.fillStyle='rgba(0,0,0,0.3)';c.fillRect(-w/2+3,-h/2+3,w,h);c.fillStyle='#2a3344';c.beginPath();c.roundRect(-w/2,-h/2,w,h,2);c.fill();c.fillStyle='#334466';c.fillRect(-w/2,-h/2,w,h*.35);c.fillStyle='rgba(150,190,230,0.6)';c.fillRect(-w/2+2,-h/2+3,w-4,h*.3);c.fillStyle='#4488ff';c.fillRect(-w/2,h*.1,4,h*.4);c.fillRect(w/2-4,h*.1,4,h*.4);c.restore();}
+function drawSport(c,x,y,angle,scale=1){c.save();c.translate(x,y);c.rotate(angle);c.scale(scale,scale);const w=22,h=40;c.fillStyle='rgba(0,0,0,0.3)';c.fillRect(-w/2+3,-h/2+3,w,h);c.fillStyle='#cc1111';c.beginPath();c.roundRect(-w/2,-h/2,w,h,4);c.fill();c.fillStyle='rgba(150,200,240,0.7)';c.fillRect(-w/2+1,-h/2+2,w-2,h*.32);c.fillStyle='#ffdd00';c.fillRect(-w/2,-h*.3,3,8);c.fillRect(w/2-3,-h*.3,3,8);c.fillStyle='#ffdd00';c.fillRect(-w/2,h*.3,5,3);c.fillRect(w/2-5,h*.3,5,3);c.restore();}
+function drawInterceptor(c,x,y,angle,scale=1){drawNYPDPoliceCar(c,x,y,angle,false,scale);}
+function drawSupercar(c,x,y,angle,scale=1){c.save();c.translate(x,y);c.rotate(angle);c.scale(scale,scale);const w=22,h=41;c.fillStyle='rgba(0,0,0,0.3)';c.fillRect(-w/2+3,-h/2+3,w,h);c.fillStyle='#ffaa00';c.beginPath();c.roundRect(-w/2,-h/2,w,h,3);c.fill();c.fillStyle='#ffffff';c.fillRect(-w/2+1,-h/2+6,w-2,6);c.fillStyle='rgba(0,0,0,0.7)';c.fillRect(-w/2+2,-h/2+14,w-4,4);c.fillStyle='#ffdd00';c.fillRect(-w/2,h*.2,4,6);c.fillRect(w/2-4,h*.2,4,6);c.restore();}
+function drawBuggy(c,x,y,angle,scale=1){c.save();c.translate(x,y);c.rotate(angle);c.scale(scale,scale);const w=26,h=38;c.fillStyle='rgba(0,0,0,0.3)';c.fillRect(-w/2+3,-h/2+3,w,h);c.fillStyle='#cc4400';c.beginPath();c.roundRect(-w/2,-h/2,w,h,3);c.fill();c.fillStyle='#ff8800';c.fillRect(-w/2,-h/2,w,8);c.fillStyle='rgba(255,255,255,0.4)';c.fillRect(-w/2+3,-h/2+3,w-6,4);c.fillStyle='#331100';c.fillRect(-w/2+2,h*.3,5,8);c.fillRect(w/2-7,h*.3,5,8);c.restore();}
+function drawJeep(c,x,y,angle,scale=1){c.save();c.translate(x,y);c.rotate(angle);c.scale(scale,scale);const w=26,h=40;c.fillStyle='rgba(0,0,0,0.3)';c.fillRect(-w/2+3,-h/2+3,w,h);c.fillStyle='#4a5a2a';c.beginPath();c.roundRect(-w/2,-h/2,w,h,3);c.fill();c.fillStyle='#88aa44';c.fillRect(-w/2,-h/2,w,8);c.fillStyle='rgba(200,230,150,0.7)';c.fillRect(-w/2+2,-h/2+3,w-4,h*.28);c.fillStyle='#222';c.fillRect(-w/2+2,h*.2,5,6);c.fillRect(w/2-7,h*.2,5,6);c.restore();}
+function drawMustang(c,x,y,angle,scale=1){c.save();c.translate(x,y);c.rotate(angle);c.scale(scale,scale);const w=24,h=44;c.fillStyle='rgba(0,0,0,0.3)';c.fillRect(-w/2+3,-h/2+3,w,h);c.fillStyle='#bb2222';c.beginPath();c.roundRect(-w/2,-h/2,w,h,3);c.fill();c.fillStyle='#ffffff';c.fillRect(-w/2,-h/2+h*.5,w,8);c.fillStyle='rgba(150,200,240,0.6)';c.fillRect(-w/2+2,-h/2+3,w-4,h*.28);c.fillStyle='#111';c.fillRect(-w/2+2,h*.2,5,4);c.fillRect(w/2-7,h*.2,5,4);c.restore();}
+function drawSuburban(c,x,y,angle,scale=1){c.save();c.translate(x,y);c.rotate(angle);c.scale(scale,scale);const w=30,h=50;c.fillStyle='rgba(0,0,0,0.3)';c.fillRect(-w/2+3,-h/2+3,w,h);c.fillStyle='#333344';c.beginPath();c.roundRect(-w/2,-h/2,w,h,4);c.fill();c.fillStyle='#cccccc';c.fillRect(-w/2,-h/2,w,10);c.fillStyle='rgba(200,220,240,0.6)';c.fillRect(-w/2+3,-h/2+12,w-6,h*.3);c.fillStyle='#111';c.fillRect(-w/2+3,h*.2,6,10);c.fillRect(w/2-9,h*.2,6,10);c.restore();}
+function drawPlayerVehicle(){
+const v=player;
+if(v.vid==='camaro')drawCamaro(ctx,v.x,v.y,v.angle);
+else if(v.vid==='muscle')drawMuscle(ctx,v.x,v.y,v.angle);
+else if(v.vid==='offroad')drawTruckV(ctx,v.x,v.y,v.angle);
+else if(v.vid==='sport')drawSport(ctx,v.x,v.y,v.angle);
+else if(v.vid==='interceptor')drawNYPDPoliceCar(ctx,v.x,v.y,v.angle,false);
+else if(v.vid==='supercar')drawSupercar(ctx,v.x,v.y,v.angle);
+else if(v.vid==='buggy')drawBuggy(ctx,v.x,v.y,v.angle);
+else if(v.vid==='jeep')drawJeep(ctx,v.x,v.y,v.angle);
+else if(v.vid==='mustang')drawMustang(ctx,v.x,v.y,v.angle);
+else if(v.vid==='suburban')drawSuburban(ctx,v.x,v.y,v.angle);
+else if(v.vid==='bus')drawPrisonBus(player);
+}
+// NYPD Cruiser
+function drawNYPDPoliceCar(c,x,y,angle,disabled,scale=1){
+c.save();c.translate(x,y);c.rotate(angle);c.scale(scale,scale);const w=22,h=36;
+c.fillStyle='rgba(0,0,0,0.2)';c.fillRect(-w/2+3,-h/2+3,w,h);
+c.fillStyle=disabled?'#667788':'#f8f8f8';c.beginPath();c.roundRect(-w/2,-h/2,w,h,3);c.fill();
+c.fillStyle='#1a3a8a';c.fillRect(-w/2,-h*.2,w,6);
+c.fillStyle='rgba(150,200,240,0.6)';c.fillRect(-w/2+2,-h/2+3,w-4,h*.32);
+c.fillStyle='#111';c.fillRect(-w/2+1,-h/2-4,w-2,5);
+const t=frameCount%24;
+c.fillStyle=t<12?'#ff2222':'#2244ff';c.fillRect(-w/2+1,-h/2-4,w/2-2,4);
+c.fillStyle=t<12?'#2244ff':'#ff2222';c.fillRect(w/2-9,-h/2-4,w/2-2,4);
+c.font='bold 5px Arial';c.textAlign='center';c.fillStyle='#1a3a8a';c.fillText('NYPD',0,h*.1);
+c.fillStyle='#ffaa00';c.fillRect(-w/2,h*.3,w,4);
+c.restore();
+}
+// NYPD Van – boxy with door lines
+function drawNYPDVan(c,x,y,angle,disabled){
+c.save();c.translate(x,y);c.rotate(angle);const w=26,h=42;
+c.fillStyle='rgba(0,0,0,0.2)';c.fillRect(-w/2+3,-h/2+3,w,h);
+c.fillStyle=disabled?'#667788':'#f8f8f8';c.beginPath();c.roundRect(-w/2,-h/2,w,h,4);c.fill();
+c.fillStyle='#1a3a8a';c.fillRect(-w/2,-h*.15,w,6);
+c.fillStyle='rgba(150,200,240,0.6)';c.fillRect(-w/2+3,-h/2+3,w-6,h*.35);
+c.fillStyle='#111';c.fillRect(-w/2+1,-h/2-4,w-2,5);
+const t=frameCount%24;
+c.fillStyle=t<12?'#ff2222':'#2244ff';c.fillRect(-w/2+1,-h/2-4,w/2-2,4);
+c.fillStyle=t<12?'#2244ff':'#ff2222';c.fillRect(w/2-9,-h/2-4,w/2-2,4);
+c.font='bold 5px Arial';c.textAlign='center';c.fillStyle='#1a3a8a';c.fillText('NYPD',0,h*.15);
+c.fillStyle='#ffaa00';c.fillRect(-w/2,h*.3,w,5);
+// side door outline
+c.strokeStyle='#aaa';c.lineWidth=1;c.strokeRect(-w/2+3,-h*.05,6,10);
+c.restore();
+}
+// NYPD SUV with roof rails and push bar
+function drawNYPDPoliceSUV(c,x,y,angle,disabled){
+c.save();c.translate(x,y);c.rotate(angle);const w=28,h=44;
+c.fillStyle='rgba(0,0,0,0.2)';c.fillRect(-w/2+3,-h/2+3,w,h);
+c.fillStyle=disabled?'#667788':'#f8f8f8';c.beginPath();c.roundRect(-w/2,-h/2,w,h,4);c.fill();
+c.fillStyle='#1a3a8a';c.fillRect(-w/2,-h*.15,w,6);
+c.fillStyle='rgba(150,200,240,0.6)';c.fillRect(-w/2+3,-h/2+4,w-6,h*.35);
+c.fillStyle='#111';c.fillRect(-w/2+1,-h/2-4,w-2,5);
+const t=frameCount%24;
+c.fillStyle=t<12?'#ff2222':'#2244ff';c.fillRect(-w/2+1,-h/2-4,w/2-2,4);
+c.fillStyle=t<12?'#2244ff':'#ff2222';c.fillRect(w/2-9,-h/2-4,w/2-2,4);
+c.font='bold 5px Arial';c.textAlign='center';c.fillStyle='#1a3a8a';c.fillText('NYPD',0,h*.15);
+c.fillStyle='#ffaa00';c.fillRect(-w/2,h*.3,w,5);
+// roof rails
+c.strokeStyle='#555';c.lineWidth=1.5;
+c.beginPath();c.moveTo(-w/2+2,-h/2-2);c.lineTo(-w/2+2,-h/2+6);c.stroke();
+c.beginPath();c.moveTo(w/2-2,-h/2-2);c.lineTo(w/2-2,-h/2+6);c.stroke();
+// push bar
+c.strokeStyle='#888';c.lineWidth=2;
+c.beginPath();c.moveTo(-w/2,-h/2+4);c.lineTo(w/2,-h/2+4);c.stroke();
+c.restore();
+}
+// Motorbike remains unchanged (already distinct)
+function drawNYPDPoliceBike(c,x,y,angle,disabled){
+c.save();c.translate(x,y);c.rotate(angle);
+const w=18,h=30;
+c.fillStyle='rgba(0,0,0,0.2)';c.fillRect(-w/2+2,-h/2+2,w,h);
+c.fillStyle=disabled?'#667788':'#f8f8f8';
+c.beginPath();c.moveTo(0,-h/2+10);c.lineTo(-4,-h/2+4);c.lineTo(-4,h/2-12);c.lineTo(4,h/2-12);c.lineTo(4,-h/2+4);c.closePath();c.fill();
+c.fillStyle='#111';c.fillRect(-5,-h/2+12,10,6);
+c.strokeStyle='#111';c.lineWidth=2;
+c.beginPath();c.moveTo(0,-h/2+4);c.lineTo(0,-h/2+2);c.stroke();
+c.beginPath();c.arc(0,-h/2+1,3,0,Math.PI*2);c.stroke();
+c.fillStyle='#1a3a8a';c.fillRect(-4,h*.1,8,5);
+c.fillStyle='#ffff88';c.fillRect(-1,-h/2+8,2,3);
+c.fillStyle='#ff2222';c.fillRect(-1,h/2-14,2,3);
+c.fillStyle='#222';c.beginPath();c.arc(-5,h/2-8,4,0,Math.PI*2);c.fill();c.beginPath();c.arc(5,h/2-8,4,0,Math.PI*2);c.fill();
+c.fillStyle='#444';c.beginPath();c.arc(-5,h/2-8,2,0,Math.PI*2);c.fill();c.beginPath();c.arc(5,h/2-8,2,0,Math.PI*2);c.fill();
+c.font='bold 4px Arial';c.textAlign='center';c.fillStyle='#1a3a8a';c.fillText('PD',0,-h*.1);
+c.restore();
+}
+// Undercover car – dark, tinted, small siren
+function drawUndercoverCar(c,x,y,angle,disabled){
+c.save();c.translate(x,y);c.rotate(angle);const w=22,h=36;
+c.fillStyle='rgba(0,0,0,0.2)';c.fillRect(-w/2+3,-h/2+3,w,h);
+c.fillStyle=disabled?'#667788':'#2a2a2a';c.beginPath();c.roundRect(-w/2,-h/2,w,h,3);c.fill();
+c.fillStyle='rgba(100,130,180,0.5)';c.fillRect(-w/2+2,-h/2+3,w-4,h*.32);
+c.fillStyle='#ffaa00';c.fillRect(-w/2,h*.3,w,4);
+const t=frameCount%24;
+c.fillStyle=t<12?'#ff2222':'#2244ff';
+c.beginPath();c.arc(0,-h/2+2,3,0,Math.PI*2);c.fill();
+c.restore();
+}
+function drawSWATVan(c,x,y,angle,disabled){
+c.save();c.translate(x,y);c.rotate(angle);const w=28,h=48;
+c.fillStyle='rgba(0,0,0,0.2)';c.fillRect(-w/2+3,-h/2+3,w,h);
+c.fillStyle=disabled?'#445566':'#1a1e2a';c.beginPath();c.roundRect(-w/2,-h/2,w,h,4);c.fill();
+c.fillStyle='#334466';c.fillRect(-w/2,-h/2,w,h*.4);
+c.fillStyle='rgba(150,180,220,0.6)';c.fillRect(-w/2+3,-h/2+4,w-6,h*.3);
+c.fillStyle='#ffaa00';c.fillRect(-w/2,-h/2+5,w,6);
+c.fillStyle='#000';c.fillRect(-w/2+2,-h/2+14,w-4,4);
+c.fillStyle='#ff2222';c.fillRect(-w/2+4,-h/2+20,5,5);c.fillRect(w/2-9,-h/2+20,5,5);
+c.fillStyle='#ffaa00';c.fillRect(-w/2,h*.35,w,5);
+c.font='bold 5px Arial';c.textAlign='center';c.fillStyle='#ffffff';c.fillText('SWAT',0,h*.55);
+c.restore();
+}
+function drawPrisonBus(bObj){
+ctx.save();ctx.translate(bObj.x,bObj.y);ctx.rotate(bObj.angle);
+const w=32,h=70,hp=bObj.hp/(bObj.hp===800?800:1200);
+ctx.fillStyle='rgba(0,0,0,0.4)';ctx.fillRect(-w/2+4,-h/2+4,w,h);
+ctx.fillStyle=hp>.5?'#e8ecf0':'#b0a898';ctx.beginPath();ctx.roundRect(-w/2,-h/2,w,h,3);ctx.fill();
+ctx.fillStyle='#1a3a8a';ctx.fillRect(-w/2,-h/2,w,12);
+ctx.fillStyle='#cc4400';ctx.fillRect(-w/2,-h*.3,w,4);
+ctx.fillStyle='rgba(100,130,180,0.4)';
+for(let i=0;i<5;i++){let wy=-h/2+16+i*9;ctx.fillRect(-w/2+2,wy,w-4,6);ctx.fillStyle='#555';ctx.fillRect(-w/2+2,wy+2,2,2);ctx.fillRect(w/2-4,wy+2,2,2);for(let j=0;j<4;j++){ctx.fillRect(-w/2+2+j*6,wy+1,3,4);}}
+ctx.font='bold 6px Arial';ctx.textAlign='center';ctx.fillStyle='#ffffff';ctx.fillText('PRISON BUS',0,-h/2+9);
+ctx.fillStyle='#333';ctx.fillRect(-w/2,-h/2-8,w,6);ctx.fillStyle=hp>.5?'#44ff88':'#ff4444';ctx.fillRect(-w/2,-h/2-8,w*hp,6);
+ctx.restore();
+}
+function drawSpikeStrip(s){if(!s.active)return;ctx.save();ctx.translate(s.x,s.y);ctx.strokeStyle='#ff9900';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-24,0);ctx.lineTo(24,0);ctx.stroke();for(let i=-22;i<=22;i+=5){ctx.beginPath();ctx.moveTo(i,-1);ctx.lineTo(i,7);ctx.stroke();}ctx.restore();}
+function drawParticles(){particles.forEach(p=>{ctx.globalAlpha=p.life/p.maxLife;ctx.fillStyle=p.c;ctx.beginPath();ctx.arc(p.x,p.y,2.5,0,Math.PI*2);ctx.fill();});ctx.globalAlpha=1;}
+function drawDest(){
+ctx.save();ctx.strokeStyle=frameCount%30<15?'#ff3333':'#ff8888';ctx.lineWidth=3;
+ctx.setLineDash([10,10]);ctx.beginPath();ctx.arc(DEST.x,DEST.y,50,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);
+ctx.fillStyle='rgba(255,40,40,0.12)';ctx.beginPath();ctx.arc(DEST.x,DEST.y,50,0,Math.PI*2);ctx.fill();
+ctx.fillStyle='#ff4444';ctx.font='bold 11px Courier New';ctx.textAlign='center';ctx.fillText('PRISON',DEST.x,DEST.y+62);
+ctx.restore();
+}
+function drawConvoyRoute(){
+ctx.strokeStyle='rgba(255,50,50,0.1)';ctx.lineWidth=7;ctx.setLineDash([14,20]);
+ctx.beginPath();convoyPath.forEach((p,i)=>i===0?ctx.moveTo(p.x,p.y):ctx.lineTo(p.x,p.y));
+ctx.stroke();ctx.setLineDash([]);
+}
+function drawMinimap(){
+mmx.clearRect(0,0,110,110);const sc=110/WORLD;
+mmx.fillStyle='#111';mmx.fillRect(0,0,110,110);
+roads.forEach(r=>{mmx.strokeStyle='#252830';mmx.lineWidth=Math.max(.8,r.w*sc*.35);mmx.beginPath();mmx.moveTo(r.x1*sc,r.y1*sc);mmx.lineTo(r.x2*sc,r.y2*sc);mmx.stroke();});
+mmx.fillStyle='#ff3333';mmx.beginPath();mmx.arc(DEST.x*sc,DEST.y*sc,4,0,Math.PI*2);mmx.fill();
+escorts.forEach(e=>{if(!e.alive)return;mmx.fillStyle='#4477ff';mmx.beginPath();mmx.arc(e.x*sc,e.y*sc,2,0,Math.PI*2);mmx.fill();});
+pursuers.forEach(p=>{if(!p.alive)return;mmx.fillStyle=p.type==='swat'?'#cc00ff':p.type==='police_van'?'#4488cc':p.type==='police_bike'?'#88cc44':p.type==='heister'?'#ff4444':'#ff6600';mmx.beginPath();mmx.arc(p.x*sc,p.y*sc,2.5,0,Math.PI*2);mmx.fill();});
+mmx.fillStyle='#778899';mmx.beginPath();mmx.arc(bus.x*sc,bus.y*sc,3,0,Math.PI*2);mmx.fill();
+mmx.fillStyle='#ffb400';mmx.beginPath();mmx.arc(player.x*sc,player.y*sc,3.5,0,Math.PI*2);mmx.fill();
+mmx.strokeStyle='rgba(255,180,0,0.4)';mmx.lineWidth=1;mmx.strokeRect(0,0,110,110);
+}
+function draw(){
+ctx.clearRect(0,0,W,H);ctx.fillStyle='#161a1e';ctx.fillRect(0,0,W,H);
+ctx.save();ctx.translate(-cam.x,-cam.y);
+ctx.fillStyle='#1a1d22';ctx.fillRect(0,0,WORLD,WORLD);
+ctx.strokeStyle='rgba(255,255,255,0.015)';ctx.lineWidth=1;
+for(let x=0;x<WORLD;x+=80){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,WORLD);ctx.stroke();}
+for(let y=0;y<WORLD;y+=80){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(WORLD,y);ctx.stroke();}
+roads.forEach(r=>drawRoad(r));
+buildings.forEach(b=>drawBuilding(b));
+trees.forEach(t=>drawTree(t));
+drawDest();drawConvoyRoute();
+spikeStrips.forEach(s=>drawSpikeStrip(s));
+trafficCars.forEach(tc=>{ctx.save();ctx.translate(tc.x,tc.y);ctx.rotate(tc.angle);ctx.fillStyle=tc.hit>0?'#ff8800':tc.color;ctx.fillRect(-9,-16,18,32);ctx.fillStyle='rgba(150,190,230,0.5)';ctx.fillRect(-7,-14,14,10);ctx.restore();});
+escorts.forEach(e=>{
+if(!e.alive)return;
+if(e.type==='police_van')drawNYPDVan(ctx,e.x,e.y,e.angle,e.disabled>0);
+else if(e.type==='police_bike')drawNYPDPoliceBike(ctx,e.x,e.y,e.angle,e.disabled>0);
+else if(e.type==='police_suv')drawNYPDPoliceSUV(ctx,e.x,e.y,e.angle,e.disabled>0);
+else if(e.type==='undercover')drawUndercoverCar(ctx,e.x,e.y,e.angle,e.disabled>0);
+else drawNYPDPoliceCar(ctx,e.x,e.y,e.angle,e.disabled>0);
+});
+pursuers.forEach(p=>{
+if(!p.alive)return;
+if(p.type==='swat')drawSWATVan(ctx,p.x,p.y,p.angle,p.disabled>0);
+else if(p.type==='police_van')drawNYPDVan(ctx,p.x,p.y,p.angle,p.disabled>0);
+else if(p.type==='police_bike')drawNYPDPoliceBike(ctx,p.x,p.y,p.angle,p.disabled>0);
+else if(p.type==='police_suv')drawNYPDPoliceSUV(ctx,p.x,p.y,p.angle,p.disabled>0);
+else if(p.type==='undercover')drawUndercoverCar(ctx,p.x,p.y,p.angle,p.disabled>0);
+else if(p.type==='heister')drawCamaro(ctx,p.x,p.y,p.angle,1,false,22,36);
+else drawNYPDPoliceCar(ctx,p.x,p.y,p.angle,p.disabled>0);
+});
+drawPrisonBus(bus);drawPlayerVehicle();
+barricades.forEach(b=>{
+if(!b.active)return;
+ctx.save();ctx.translate(b.x,b.y);ctx.rotate(b.angle);
+ctx.fillStyle='rgba(255,255,255,0.1)';ctx.fillRect(-30,-10,60,20);
+ctx.fillStyle='#f8f8f8';ctx.fillRect(-25,-8,50,16);
+ctx.fillStyle='#1a3a8a';ctx.fillRect(-25,-2,50,4);
+ctx.font='bold 6px Arial';ctx.textAlign='center';ctx.fillStyle='#1a3a8a';ctx.fillText('NYPD',0,5);
+ctx.fillStyle='#112244';ctx.beginPath();ctx.arc(0,-20,4,0,Math.PI*2);ctx.fill();
+ctx.fillStyle='#112244';ctx.fillRect(-2,-22,4,12);
+ctx.restore();
+});
+bullets.forEach(b=>{ctx.fillStyle='#ffff00';ctx.beginPath();ctx.arc(b.x,b.y,2,0,Math.PI*2);ctx.fill();});
+drawParticles();
+ctx.restore();
+drawMinimap();
+}
+function loop(){
+if(!paused&&!gameOver&&!gOpen){
+frameCount++;updatePlayer();updateBus();updateEscorts();updatePursuers();updateTraffic();updateBusCap();updateHeat();updateBarricades();updateParticles();updateSpikes();updateCamera();
+if(playerReinforceCooldown>0)playerReinforceCooldown--;
+if(reinforceTimer>0)reinforceTimer--;
+}
+draw();requestAnimationFrame(loop);
+}
+buildGarage();genWorld();initPlayer();initBus();initEscorts();initTraffic();
+cam={x:player.x-W/2,y:player.y-H/2};
+loop();
+</script>
+</body>
+</html>
